@@ -2,7 +2,7 @@
 # run top to bottom within one Python process. See training/README.md.
 
 
-# ======== stage A1 ========
+# - stage A1 -
 # A1 - setup and config
 import os, sys, json, glob, io, gzip, time, math, random, zipfile, tarfile, subprocess, collections, gc
 
@@ -50,7 +50,7 @@ LORA_PARAMS = 442_368
 
 print(f"setup ok | MONAI: {monai.__version__} | PEFT: {peft.__version__} | LR per strategy: {LR_BY}")
 
-# ======== stage A2 ========
+# - stage A2 -
 # A2 - preprocessing helpers
 import nibabel as nib
 import torch, torch.nn.functional as F
@@ -121,7 +121,7 @@ def build_cache(name, items, read):
     json.dump([c for c, _, _ in items], open(f"{CACHE}/{name}_ids.json", "w"))   # written last = completion marker
     print(name, "done:", N, "cases in %.0fs" % (time.time() - t0), "| voxel mm range", V.min(0), V.max(0))
 
-# ======== stage A3 ========
+# - stage A3 -
 # A3 - GLI cache (FLAIR = -t2f), read straight from the zip parts, nothing extracted to disk
 class MultiPart(io.RawIOBase):
     def __init__(self, paths):
@@ -162,7 +162,7 @@ try:
 finally:
     zf.close()                                             # also closes the part files
 
-# ======== stage A4 ========
+# - stage A4 -
 # A4 - PEDs and Africa caches (only cases that have a seg file)
 def file_items(sub):
     items = []
@@ -177,7 +177,7 @@ print(len(ped_items), "PEDs labelled cases |", len(afr_items), "Africa cases")  
 build_cache("ped", ped_items, nib.load)
 build_cache("afr", afr_items, nib.load)
 
-# ======== stage A5 ========
+# - stage A5 -
 # A5 - case-level split (saved once; NOT grouped by patient) and a visual sanity check (5 cases per dataset)
 def make_split():
     ids = json.load(open(f"{CACHE}/gli_ids.json"))
@@ -206,7 +206,7 @@ for r, nm in enumerate(["gli", "ped", "afr"]):
     print(nm, X.shape, "| tumour fraction %.4f" % Y[:20].mean(), "| voxel mm mean %.2f" % V.mean())
 plt.tight_layout(); plt.show()
 
-# ======== stage B1 ========
+# - stage B1 -
 # B1 - GPU check, restore cache, load arrays
 import torch
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -227,7 +227,7 @@ print("gli", Xg.shape, "| train/val/test", len(split["train"]), len(split["val"]
 for nm, Y in [("gli", Yg), ("ped", Yp), ("afr", Ya)]:
     assert set(np.unique(Y[:50])) <= {0, 1}, nm       # binary labels
 
-# ======== stage B2 ========
+# - stage B2 -
 # B2 - subsets, augmentation, precision
 def set_seed(s):
     random.seed(s); np.random.seed(s); torch.manual_seed(s); torch.cuda.manual_seed_all(s)
@@ -261,7 +261,7 @@ def amp_cfg():
 
 print("precision:", amp_cfg()[0])
 
-# ======== stage B3 ========
+# - stage B3 -
 # B3 - model, strategies, ENFORCED parameter-count and forward-path checks
 sys.path.append(f"{S}/BrainIAC/code/src")
 from segmentation_model import ViTUNETRSegmentationModel
@@ -337,7 +337,7 @@ def check_counts():
 check_forward_path()
 check_counts()
 
-# ======== stage B4 ========
+# - stage B4 -
 # B4 - metrics: Dice, HD95 (mm), ECE and Brier over BRAIN voxels (Brier also split tumour / non-tumour)
 from monai.metrics import compute_hausdorff_distance
 
@@ -380,7 +380,7 @@ def evaluate(model, X, Y, V=None, bs=4, full=False, nb=15):
                     "rel_count": cnt.cpu().tolist(), "rel_mean_p": (sp / cnt.clamp(min=1)).cpu().tolist(), "rel_frac_pos": (sy / cnt.clamp(min=1)).cpu().tolist()})
     return out
 
-# ======== stage B5 ========
+# - stage B5 -
 # B5 - training loop and one full run
 from monai.losses import DiceLoss
 dice_loss = DiceLoss(sigmoid=True)
@@ -465,7 +465,7 @@ def train_run(name, strategy, spec, seed, lr=None, iters=None, rank=8, tag="main
     del model, best_state; gc.collect()
     if dev.type == "cuda": torch.cuda.empty_cache()
 
-# ======== stage B6 ========
+# - stage B6 -
 # B6 - pilot: seconds per iteration and peak memory on THIS GPU for each strategy
 assert dev.type == "cuda", "switch the accelerator to a GPU first"
 idx = make_subset(split["train"], "10%", 0)
@@ -481,7 +481,7 @@ for st in ["frozen", "lora", "full"]:
 for st, spi, _ in rows:
     print(f"{st:7s} projected: 100% run {spi*ITERS['100%']/3600:.2f} h | 10% run {spi*ITERS['10%']/3600:.2f} h  (+ validation time)")
 
-# ======== stage B7 ========
+# - stage B7 -
 # B7 - checkpoint round trip for LoRA (adapters + decoder)
 set_seed(0)
 m1 = setup_strategy("lora").to(dev)
@@ -500,7 +500,7 @@ print("max abs diff after reload:", diff)
 assert diff < 1e-3, "reloaded LoRA model differs from the saved one"
 del m2; gc.collect(); torch.cuda.empty_cache()
 
-# ======== stage B8 ========
+# - stage B8 -
 # B8 - overfit test on 4 real training cases (loss should fall, Dice should approach 1)
 set_seed(0)
 idx4 = make_subset(split["train"], 4, 0)
@@ -510,7 +510,7 @@ _, hist, secs, best = fit(m, idx4, Xg, Yg, iters=300, lr=3e-4, seed=0, val_fn=va
 print("best Dice on the 4 training cases: %.3f  (want > 0.9)" % best)
 del m; gc.collect(); torch.cuda.empty_cache()
 
-# ======== stage B9 ========
+# - stage B9 -
 # B9 - PER-STRATEGY learning-rate sweep on the 10% setting (GLI validation Dice only; same grid and budget for every method)
 import pandas as pd
 SWEEP_LRS = [1e-5, 3e-5, 1e-4, 3e-4]
@@ -527,7 +527,7 @@ for st, lr in LR_BY.items():
     if lr in (min(SWEEP_LRS), max(SWEEP_LRS)):
         print(f"WARNING: {st} picked an edge of the grid ({lr:g}); extend SWEEP_LRS before trusting it")
 
-# ======== stage B10 ========
+# - stage B10 -
 # B10 - experiment grid (resumable: finished runs are skipped, so re-run this stage after a restart)
 GRID_1 = [(f"{st}_{sp}_s0", st, sp, 0) for sp in ["100%", "10%"] for st in ["frozen", "lora", "full"]]
 GRID_2 = [(f"{st}_10%_s{s}", st, "10%", s) for s in [1, 2] for st in ["frozen", "lora", "full"]]
@@ -535,7 +535,7 @@ GRID_3 = [(f"{st}_{sp}_s0", st, sp, 0) for sp in ["25%", 5, 1] for st in ["froze
 for (name, st, sp, sd) in GRID_1:        # switch to GRID_1 + GRID_2 once the first stage looks right
     train_run(name, st, sp, sd)
 
-# ======== stage B11 ========
+# - stage B11 -
 # B11 - summary: mean +- std over seeds, plus bootstrap 95% CIs over cases for every run
 import pandas as pd
 rs = [json.loads(l) for l in open(f"{WORK}/results_main.jsonl")]
@@ -564,7 +564,7 @@ for r in rs:
 print(pd.DataFrame(ci).to_string(index=False))
 df.to_csv(f"{WORK}/results_main.csv", index=False)
 
-# ======== stage C1 ========
+# - stage C1 -
 # C1 - are the encoder weights really BrainIAC's?  (about 1 min)
 def load_ckpt_sd():
     ck = torch.load(CKPT, map_location="cpu", weights_only=False)
@@ -592,7 +592,7 @@ match_report(_m, "enc", _sd)          # the encoder that is actually used: expec
 match_report(_m, "unused_vit", _sd)   # the second copy
 del _m; gc.collect()
 
-# ======== stage C2 ========
+# - stage C2 -
 # C2 - patches: per-group learning rate in fit(), random-init encoder baselines, run counters (run once)
 CUR = {"mult": 1.0}                    # encoder LR = head LR * CUR["mult"]
 
@@ -660,7 +660,7 @@ def setup_strategy(strategy, rank=8, alpha=16):
     return _orig_setup(strategy, rank, alpha)
 print("patched: per-group LR, rand_frozen / rand_full strategies")
 
-# ======== stage C3 ========
+# - stage C3 -
 # C3 - does the encoder move?  does random re-init really differ from the checkpoint?  (about 2 min)
 def enc_snapshot(m):
     return {n: p.detach().cpu().clone() for n, p in m.named_parameters() if group(n) == "enc" and "lora_" not in n}
@@ -681,7 +681,7 @@ set_seed(0); _r = setup_strategy("rand_frozen")
 match_report(_r, "enc", _sd)                                 # expect ~0 identical tensors
 del _r; gc.collect()
 
-# ======== stage C4 ========
+# - stage C4 -
 # C4 - two-stage LR search on the 10% setting (GLI validation only): head LR first, then encoder multiplier  (about 15 min)
 SW = "sweep2"
 def sw_rows():
@@ -713,7 +713,7 @@ for st, ms in MULTS.items():
         print(f"WARNING: {st} multiplier at the edge of its grid - extend MULTS")
 json.dump({"HEAD_LR": HEAD_LR, "ENC_MULT_BY": ENC_MULT_BY}, open(f"{WORK}/lr_v2.json", "w"))
 
-# ======== stage C5 ========
+# - stage C5 -
 # C5 - final grid: 5 strategies x {10%, 100%} x 3 seeds (resumable; re-run this stage after a restart)
 #      about 50 min for the 10% runs, about 2.5 h for the 100% runs; ordered so the cheap, most informative runs come first
 if "HEAD_LR" not in globals():
@@ -727,7 +727,7 @@ for st, sp, sd in ORDER:
     CUR["mult"] = ENC_MULT_BY.get(st, 1.0)
     train_run(f"{st}_{sp}_s{sd}", st, sp, sd, lr=HEAD_LR, tag=FT, keep_ckpt=st in ("frozen", "lora"))
 
-# ======== stage C6 ========
+# - stage C6 -
 # C6 - summary: mean +- std over seeds, HD95 median, and PAIRED bootstrap vs frozen (same test cases in every run)
 import pandas as pd
 rs = [json.loads(l) for l in open(f"{WORK}/results_{FT}.jsonl")]
@@ -759,7 +759,7 @@ for sp in ["100%", "10%"]:
             print(f"{sp:5s} {st:12s} {nm:7s}", paired(st, "frozen", sp, k))
 df.to_csv(f"{WORK}/results_final.csv", index=False)
 
-# ======== stage D1 ========
+# - stage D1 -
 # D1 - few-shot data-scaling + fair rand_full control (resumable)
 if "HEAD_LR" not in globals():
     _v = json.load(open(f"{WORK}/lr_v2.json")); HEAD_LR, ENC_MULT_BY = _v["HEAD_LR"], _v["ENC_MULT_BY"]
@@ -780,7 +780,7 @@ for sp in ["10%", "100%"]:
         CUR["mult"] = ENC_MULT_BY["full"]
         train_run(f"rfT_{sp}_s{sd}", "rand_full", sp, sd, lr=HEAD_LR, iters=iters_for(sp), tag=FS, keep_ckpt=False, val_every=250 if sp != "100%" else VAL_EVERY)
 
-# ======== stage D2 ========
+# - stage D2 -
 # D2 - summary: data-scaling table, pretraining effect per seed, figure
 import pandas as pd, matplotlib.pyplot as plt
 def rd(tag): return [json.loads(l) for l in open(f"{WORK}/results_{tag}.jsonl")]
@@ -814,7 +814,7 @@ for a, m in zip(ax, ["GLI", "PEDs", "Africa"]):
 ax[0].legend(fontsize=8); plt.tight_layout(); plt.savefig(f"{WORK}/data_scaling.png", dpi=200)
 d.to_csv(f"{WORK}/results_fewshot_summary.csv", index=False)
 
-# ======== stage D3 ========
+# - stage D3 -
 from scipy import stats
 def paired_test(a, b, n, m="GLI"):
     A = d[(d.n==n)&(d.strategy==a)].set_index("seed")[m]
