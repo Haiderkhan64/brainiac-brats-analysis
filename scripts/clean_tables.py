@@ -43,7 +43,7 @@ from scipy import stats
 
 # Each pair is (A, B) and the reported difference is A - B.
 # Differences are PAIRED: the same seed uses the same training subset for every
-# strategy (see make_subset in the private training code), so for a given seed
+# strategy (see make_subset in training/dataset.py), so for a given seed
 # and test case we can subtract B's Dice from A's Dice directly.
 # The third entry is the contrast KIND. Only "pretraining" contrasts form the
 # Holm family (paper, Section 3.7: 3 cohorts x 4 sizes x 2 pairs = 24 tests).

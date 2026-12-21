@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the case-level split (case IDs only, no image data) as a CSV.
 
-INPUT   split.json from the notebook cache. It holds the list of all GLI case
+INPUT   split.json from the work-folder cache. It holds the list of all GLI case
         IDs ("ids") and three lists of positions into it ("train", "val",
         "test"), plus the seed that produced the split.
 OUTPUT  a CSV with one row per case: case_id, split, index.

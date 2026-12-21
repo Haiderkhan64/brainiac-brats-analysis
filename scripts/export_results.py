@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Turn the private run logs into the two public result files.
+"""Turn the run logs written by the training code into the two public result files.
 
-INPUT  (private, written by the training notebook)
+INPUT  (written by the training code in the work folder)
   results_*.jsonl   one JSON record per finished run, with per-case Dice and
                     HD95 lists for the GLI test set, PEDs and Africa
 
@@ -9,8 +9,8 @@ OUTPUT (public, committed to the repository)
   results/all_66_runs_exact.csv   one row per run (exact Dice / HD95 / calibration summaries)
   results/per_case_metrics.csv    one row per run x test case (Dice and HD95 in mm)
 
-Run this ONCE, privately, next to the notebook outputs, then commit the two CSVs.
-It reads only the case-ID lists from the notebook cache (split.json, ped_ids.json,
+Run this once, next to the training outputs, then commit the two CSVs.
+It reads only the case-ID lists from the work-folder cache (split.json, ped_ids.json,
 afr_ids.json). No image data is read.
 
 USAGE
@@ -28,7 +28,7 @@ import pandas as pd
 # "test" is the GLI held-out test split; "ped" and "afr" are the external sets.
 SETS = {"test": "GLI", "ped": "PEDs", "afr": "Africa"}
 
-# The notebook stores the training size as a string for percentages ("10%" and
+# The training code stores the training size as a string for percentages ("10%" and
 # "100%") and as a number for few-shot runs ("5", "20"). 10% and 100% of the
 # 876 training cases are 88 and 876 cases.
 SPEC_N = {"100%": 876, "10%": 88}
@@ -59,7 +59,7 @@ def norm_strategy(r):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", nargs="+", required=True, help="one or more results_*.jsonl files")
-    ap.add_argument("--cache", required=True, help="notebook cache folder with split.json and *_ids.json")
+    ap.add_argument("--cache", required=True, help="work-folder cache folder with split.json and *_ids.json")
     ap.add_argument("--out", default="results")
     ap.add_argument("--expect", type=int, default=None, help="fail if the number of runs differs")
     a = ap.parse_args()
@@ -78,7 +78,7 @@ def main():
     # ---- case IDs, in the same order as the per-case score lists ----
     split = json.load(open(os.path.join(a.cache, "split.json")))
     ids = {
-        # The notebook evaluates the GLI test set in the order of the sorted test indices.
+        # The training code evaluates the GLI test set in the order of the sorted test indices.
         "test": [split["ids"][i] for i in split["test"]],
         "ped": json.load(open(os.path.join(a.cache, "ped_ids.json"))),
         "afr": json.load(open(os.path.join(a.cache, "afr_ids.json"))),
