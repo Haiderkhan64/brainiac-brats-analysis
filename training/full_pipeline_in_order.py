@@ -36,7 +36,7 @@ os.makedirs(CACHE, exist_ok=True)
 
 SIZE = 96                      # cube side fed to the model
 SPLIT_SEED = 42                # case-level split seed (random permutation of case IDs; NOT grouped by patient)
-SPLIT = (0.70, 0.10, 0.20)     # train / val / test           
+SPLIT = (0.70, 0.10, 0.20)     # train / val / test
 BS = 2                         # batch size (about 4.6 GB of GPU memory)
 LR = 1e-4                      # fallback / pilot lr; real values come from the per-strategy sweep (B9)
 LR_BY = {"frozen": LR, "lora": LR, "full": LR}
@@ -44,7 +44,7 @@ if os.path.exists(f"{WORK}/lr_by.json"):
     LR_BY.update(json.load(open(f"{WORK}/lr_by.json")))
 WD = 1e-2
 VAL_EVERY = 500
-ITERS = {"100%": 6000, "25%": 3000, "10%": 2000}   # same budget for every strategy 
+ITERS = {"100%": 6000, "25%": 3000, "10%": 2000}   # same budget for every strategy
 EXPECTED = {"frozen": 4_443_089, "lora": 4_885_457}  # from the parameter-count checks
 LORA_PARAMS = 442_368
 
