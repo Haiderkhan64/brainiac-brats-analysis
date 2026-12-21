@@ -1,3 +1,10 @@
 numpy==2.4.2
 pandas==2.3.3
 scipy==1.17.1
+torch==2.11.0
+monai==1.3.2
+peft==0.21.2
+# Also imported by the training code; pin them with `pip freeze | grep -iE "nibabel|matplotlib|einops"`
+nibabel
+matplotlib
+einops
