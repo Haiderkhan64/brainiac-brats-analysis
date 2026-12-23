@@ -89,3 +89,5 @@ Our code is released under the MIT licence (see `LICENSE`). The result and split
 ## Citation
 
 See `CITATION.cff`, or cite the Zenodo record of the release you used.
+
+The weights in `reference_model/` are not covered by the MIT licence. See `reference_model/WEIGHTS_LICENSE`.
