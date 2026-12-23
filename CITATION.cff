@@ -3,6 +3,7 @@ message: "If you use this software or its results, please cite it."
 title: "BrainIAC on BraTS: training code, analysis code, split and results"
 version: 1.2.0
 date-released: "2026-12-23"
+doi: 10.5281/zenodo.25552957
 authors:
   - family-names: Khan
     given-names: Haider
