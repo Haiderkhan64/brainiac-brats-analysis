@@ -86,6 +86,8 @@ Strategies: `frozen`, `lora`, `full`, `rand_frozen`, and three random-init full 
 
 Our code is released under the MIT licence (see `LICENSE`). The result and split files are released under CC BY 4.0. BraTS data are not redistributed and remain under their own terms; BrainIAC is under its own licence.
 
+The weights in `reference_model/` are not covered by the MIT licence. See `reference_model/WEIGHTS_LICENSE`.
+
 ## Citation
 
 See `CITATION.cff`, or cite the Zenodo record of the release you used.

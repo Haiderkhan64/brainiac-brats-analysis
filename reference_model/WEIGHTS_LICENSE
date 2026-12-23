@@ -1,0 +1,19 @@
+Licence for the model weights "frozen_100%_s1.pt"
+
+Copyright (c) 2026 Haider Khan
+
+This licence covers only the weights file named above. It does not change the
+MIT licence of the code, or the licences of BrainIAC or the BraTS data.
+
+1. You may use, copy, modify and share the weights solely for non-commercial
+   academic research and educational purposes.
+2. Commercial use is not permitted. This includes use in paid products or
+   services, use by for-profit entities, and use in clinical workflows,
+   clinical decision support or healthcare operations.
+3. The weights are not a medical device and are not for clinical use.
+4. Any copy or modified version you share must include this licence, credit
+   Haider Khan, and state what was changed.
+5. You must also follow the BrainIAC licence (Mass General Brigham) to use
+   these weights with BrainIAC, and the data terms of the BraTS 2023 challenge.
+6. The weights are provided "AS IS", without warranty of any kind. The author
+   is not liable for any claim or damage arising from their use.
